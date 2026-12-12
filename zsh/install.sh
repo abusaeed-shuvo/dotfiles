@@ -53,8 +53,11 @@ if [ -d "$ABBR_DIR" ]; then
 elif [ "$CHECK_ONLY" = 1 ]; then
     todo "zsh-abbr plugin -> $ABBR_DIR"
 else
-    git clone --depth 1 https://github.com/olets/zsh-abbr "$ABBR_DIR" \
-        && echo "  [done] cloned zsh-abbr"
+    # --recurse-submodules is REQUIRED: zsh-abbr depends on the zsh-job-queue
+    # submodule; without it the plugin retries (and fails) on every shell launch.
+    git clone --depth 1 --recurse-submodules --shallow-submodules \
+        https://github.com/olets/zsh-abbr "$ABBR_DIR" \
+        && echo "  [done] cloned zsh-abbr (with submodules)"
 fi
 
 # --- 3. fzf-tab / autosuggestions / highlighting presence check ------------
