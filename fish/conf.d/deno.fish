@@ -1,0 +1,1 @@
+source "/home/abusaeed/.deno/env.fish"

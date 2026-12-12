@@ -1,10 +1,21 @@
 # ~/.config/starship.toml
+# Dotfiles repo layout + Nebula color palette
+
+# Give the directory scan more than the default 30ms (home dir has 238 entries)
+scan_timeout = 500
 
 add_newline = true
 
+palette = "nebula"
+
+
+# Right side (right-aligned): everything before [directory]
+right_format = """
+$username$hostname$localip$cmd_duration$status$jobs"""
+
+# Left side (left-aligned): [directory] and everything after
 format = """
-$username\
-$hostname$localip$directory$time\
+$directory$time\
 $shlvl\
 $singularity\
 $kubernetes\
@@ -81,25 +92,38 @@ $crystal\
 $custom\
 $sudo\
 $line_break\
-$shell$os$status$cmd_duration$jobs$container
+$shell$os$container\
 $character"""
+
+
+[palettes.nebula]
+ink = "#e6e6f0"
+dim = "#8b8ba7"
+faint = "#4a4a5e"
+deep = "#2a2a3c"
+cyan = "#7fd6ff"
+violet = "#b48eff"
+amber = "#ffcc66"
+green = "#9ece6a"
+red = "#f7768e"
+
 
 # Change the default prompt characters
 [character]
-success_symbol = '[ׂ--->>>](bold green) '
-error_symbol = '[ׂ---✗✗✗](bold red) '
+success_symbol = "[ >>>](bold green) "
+error_symbol = "[ >>>](bold red) "
 
 # Shows the username
 [username]
-style_user = "bold yellow"
+style_user = "bold amber"
 style_root = "red bold"
 format = "[$user]($style) "
 disabled = false            # disable in powershell
-show_always = true
+show_always = false
 
 [hostname]
-ssh_only = false
-format = "on [$hostname](bold yellow) "
+ssh_only = true
+format = "@ [$hostname](bold amber) "
 disabled = false
 trim_at = "."
 
@@ -107,13 +131,14 @@ trim_at = "."
 truncation_length = 3
 truncation_symbol = "…/"
 home_symbol = "~"
-read_only_style = "197"
-read_only = "  "
-format = "at [$path]($style)[$read_only]($read_only_style) "
+read_only_style = "red"
+read_only = "󰌾 "
+style = "dim"
+format = " [$path]($style)[$read_only]($read_only_style) "
 
 [cmd_duration]
 format = "took [$duration]($style) "
-style = "yellow bold"
+style = "amber bold"
 min_time = 0
 show_milliseconds = true
 disabled = false
@@ -124,18 +149,17 @@ format = '@[$localipv4](bold red) '
 disabled = false
 
 [memory_usage]
-disabled = false
+disabled = true
 threshold = 80
 format = "via $symbol[${ram}( | ${swap})]($style) "
-style = "white bold dimmed"
-
+style = "ink bold dimmed"
 
 [os]
 disabled = true
 
 [shell]
-format = "in [$indicator]($style) "
-style = "yellow bold"
+format = "[$indicator]($style) "
+style = "amber bold"
 disabled = false
 bash_indicator = "bash"
 fish_indicator = "fish"
@@ -152,7 +176,7 @@ unknown_indicator = "unknownsh"
 [status]
 disabled = false
 format = "[$symbol$status]($style) "
-style = "bg:blue"
+style = "red bold"
 symbol = "❌"
 sigint_symbol = "🧱"
 signal_symbol = "⚡"
@@ -165,10 +189,35 @@ pipestatus_separator = "|"
 pipestatus = false
 pipestatus_format = "\\[$pipestatus\\] => [$symbol$common_meaning$signal_name$maybe_int]($style)"
 
+[git_status]
+style = "red"
+format = "([$all_status$ahead_behind]($style)) "
+ahead = "[⇡${count}](amber) "
+behind = "[⇣${count}](amber) "
+diverged = "[⇕⇡${ahead_count}⇣${behind_count}](amber) "
+modified = "[✚](amber) "
+staged = "[✚](green) "
+untracked = "[?](dim) "
+deleted = "[✖](red) "
+stashed = "[≡](cyan) "
+conflicted = "[⚠](red) "
+renamed = "[»](cyan) "
+
+[jobs]
+symbol = " "
+style = "cyan"
+format = "[$symbol$number]($style) "
+
+[sudo]
+style = "bold red"
+symbol = "🧙 "
+format = "[$symbol]($style)"
+disabled = false
+
 [time]
 disabled = false
-format = "at [$time]($style) "
+format = "[$time]($style) "
 use_12hr = true
-style = "bold yellow"
+style = "amber bold"
 utc_time_offset = "local"
 time_range = "-"
