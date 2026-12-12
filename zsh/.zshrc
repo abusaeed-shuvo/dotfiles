@@ -15,6 +15,8 @@ plugins=(
     zsh-autosuggestions
     zsh-syntax-highlighting
     fzf-tab
+    history-substring-search
+    zsh-abbr
 )
 
 
@@ -31,6 +33,12 @@ cowfortune() {
 
 
 source $ZSH/oh-my-zsh.sh
+
+# History (fish-like: shared across terminals, deduped, big)
+export HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt extended_history hist_expire_dups_first hist_ignore_dups hist_ignore_space hist_find_no_dups hist_save_no_dups share_history
 
 
 
@@ -54,10 +62,6 @@ ls() {
         command ls --color=auto "$@"
     fi
 }
-alias l='ls -l'
-alias la='ls -a'
-alias lla='ls -la'
-alias lt='ls --tree'
 
 # Modern cat using bat
 cat() {
@@ -202,13 +206,39 @@ gitdiff() {
         git diff "$@"
     fi
 }
-alias gd='gitdiff'
 
 # Navigation
-alias ..='cd ..'
-alias ...='cd ../..'
-alias c='clear'
 
+
+
+# Abbreviations (fish-style: expand in place; mirrors ~/.config/fish/config.fish)
+# Requires zsh-abbr plugin — run zsh/install.sh if missing.
+if (( ${+functions[abbr]} )); then
+    abbr lg='lazygit'
+    abbr gd='gitdiff'
+    abbr ga='git add .'
+    abbr gc='git commit -am'
+    abbr gl='git log'
+    abbr gs='git status'
+    abbr gst='git stash'
+    abbr gsp='git stash pop'
+    abbr gp='git push'
+    abbr gpl='git pull'
+    abbr gsw='git switch'
+    abbr gsm='git switch main'
+    abbr gb='git branch'
+    abbr gbd='git branch -d'
+    abbr gco='git checkout'
+    abbr gsh='git show'
+    abbr glo='git log --oneline --graph --all'
+    abbr l='ls'
+    abbr la='ls -a'
+    abbr lla='ls -la'
+    abbr lt='ls --tree'
+    abbr ..='cd ..'
+    abbr ...='cd ../..'
+    abbr c='clear'
+fi
 
 # completions
 fpath=(~/.zsh/zsh-completions/src $fpath)
@@ -227,102 +257,25 @@ zstyle ':completion:*' cache-path ~/.cache/zsh/
 # History search like fish
 bindkey '^R' history-incremental-search-backward
 bindkey '^I' autosuggest-accept
+# Substring history search on arrows (fish-like), if plugin loaded
+if (( ${+widgets[history-substring-search-up]} )); then
+    bindkey '^[[A' history-substring-search-up
+    bindkey '^[[B' history-substring-search-down
+    bindkey '^P' history-substring-search-up
+    bindkey '^N' history-substring-search-down
+fi
+# Ctrl-R becomes atuin/fzf fuzzy search when those tools are installed
+# (atuin init below / oh-my-zsh fzf plugin rebind it automatically).
 
 export PATH="$HOME/.config/composer/vendor/bin:$HOME/opt/cross/bin:$PATH"
 
 
-eval # ZSH has a quirk where `preexec` is only run if a command is actually run (i.e
-# pressing ENTER at an empty command line will not cause preexec to fire). This
-# can cause timing issues, as a user who presses "ENTER" without running a command
-# will see the time to the start of the last command, which may be very large.
 
-# To fix this, we create STARSHIP_START_TIME upon preexec() firing, and destroy it
-# after drawing the prompt. This ensures that the timing for one command is only
-# ever drawn once (for the prompt immediately after it is run).
-
-zmodload zsh/parameter  # Needed to access jobstates variable for STARSHIP_JOBS_COUNT
-
-# Defines a function `__starship_get_time` that sets the time since epoch in millis in STARSHIP_CAPTURED_TIME.
-if [[ $ZSH_VERSION == ([1-4]*) ]]; then
-    # ZSH <= 5; Does not have a built-in variable so we will rely on Starship's inbuilt time function.
-    __starship_get_time() {
-        STARSHIP_CAPTURED_TIME=$(/usr/bin/starship time)
-    }
-else
-    zmodload zsh/datetime
-    zmodload zsh/mathfunc
-    __starship_get_time() {
-        (( STARSHIP_CAPTURED_TIME = int(rint(EPOCHREALTIME * 1000)) ))
-    }
+# Starship prompt (guarded one-liner, same pattern as fish config)
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init zsh)"
 fi
-
-# The two functions below follow the naming convention `prompt_<theme>_<hook>`
-# for compatibility with Zsh's prompt system. See
-# https://github.com/zsh-users/zsh/blob/2876c25a28b8052d6683027998cc118fc9b50157/Functions/Prompts/promptinit#L155
-
-# Runs before each new command line.
-prompt_starship_precmd() {
-    # Save the status, because subsequent commands in this function will change $?
-    STARSHIP_CMD_STATUS=$? STARSHIP_PIPE_STATUS=(${pipestatus[@]})
-
-    # Calculate duration if a command was executed
-    if (( ${+STARSHIP_START_TIME} )); then
-        __starship_get_time && (( STARSHIP_DURATION = STARSHIP_CAPTURED_TIME - STARSHIP_START_TIME ))
-        unset STARSHIP_START_TIME
-    # Drop status and duration otherwise
-    else
-        unset STARSHIP_DURATION STARSHIP_CMD_STATUS STARSHIP_PIPE_STATUS
-    fi
-
-    # Use length of jobstates array as number of jobs. Expansion fails inside
-    # quotes so we set it here and then use the value later on.
-    STARSHIP_JOBS_COUNT=${#jobstates}
-}
-
-# Runs after the user submits the command line, but before it is executed and
-# only if there's an actual command to run
-prompt_starship_preexec() {
-    __starship_get_time && STARSHIP_START_TIME=$STARSHIP_CAPTURED_TIME
-}
-
-# Add hook functions
-autoload -Uz add-zsh-hook
-add-zsh-hook precmd prompt_starship_precmd
-add-zsh-hook preexec prompt_starship_preexec
-
-# Set up a function to redraw the prompt if the user switches vi modes
-starship_zle-keymap-select() {
-    zle reset-prompt
-}
-
-## Check for existing keymap-select widget.
-# zle-keymap-select is a special widget so it'll be "user:fnName" or nothing. Let's get fnName only.
-__starship_preserved_zle_keymap_select=${widgets[zle-keymap-select]#user:}
-if [[ -z $__starship_preserved_zle_keymap_select ]]; then
-    zle -N zle-keymap-select starship_zle-keymap-select;
-else
-    # Define a wrapper fn to call the original widget fn and then Starship's.
-    starship_zle-keymap-select-wrapped() {
-        $__starship_preserved_zle_keymap_select "$@";
-        starship_zle-keymap-select "$@";
-    }
-    zle -N zle-keymap-select starship_zle-keymap-select-wrapped;
-fi
-
-export STARSHIP_SHELL="zsh"
-
-# Set up the session key that will be used to store logs
-STARSHIP_SESSION_KEY="$RANDOM$RANDOM$RANDOM$RANDOM$RANDOM"; # Random generates a number b/w 0 - 32767
-STARSHIP_SESSION_KEY="${STARSHIP_SESSION_KEY}0000000000000000" # Pad it to 16+ chars.
-export STARSHIP_SESSION_KEY=${STARSHIP_SESSION_KEY:0:16}; # Trim to 16-digits if excess.
-
 VIRTUAL_ENV_DISABLE_PROMPT=1
-
-setopt promptsubst
-
-PROMPT='$('/usr/bin/starship' prompt --terminal-width="$COLUMNS" --keymap="${KEYMAP:-}" --status="$STARSHIP_CMD_STATUS" --pipestatus="${STARSHIP_PIPE_STATUS[*]}" --cmd-duration="${STARSHIP_DURATION:-}" --jobs="$STARSHIP_JOBS_COUNT")'
-RPROMPT='$('/usr/bin/starship' prompt --right --terminal-width="$COLUMNS" --keymap="${KEYMAP:-}" --status="$STARSHIP_CMD_STATUS" --pipestatus="${STARSHIP_PIPE_STATUS[*]}" --cmd-duration="${STARSHIP_DURATION:-}" --jobs="$STARSHIP_JOBS_COUNT")'
-PROMPT2="$(/usr/bin/starship prompt --continuation)"
 # fnm
 FNM_PATH="/home/abusaeed/.local/share/fnm"
 if [ -d "$FNM_PATH" ]; then
@@ -330,3 +283,8 @@ if [ -d "$FNM_PATH" ]; then
   shell_name="zsh"
   eval "$(fnm env --shell $shell_name)"
 fi
+
+# Zoxide + Direnv + Atuin (guarded; mirrors fish config — install via zsh/install.sh)
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh --cmd cd)"
+command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
+command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh)"
