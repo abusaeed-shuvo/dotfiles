@@ -32,6 +32,11 @@ else
     export EDITOR=vim VISUAL=vim
 fi
 
+# Skip OMZ compaudit (security check that warns on insecure completion dirs).
+# Tradeoff: faster compinit, but insecure fpath dirs are no longer flagged.
+# Remove this line if you prefer the check.
+ZSH_DISABLE_COMPFIX=true
+
 source $ZSH/oh-my-zsh.sh
 
 # History (fish-like: shared across terminals, deduped, big)
@@ -63,7 +68,7 @@ ls() {
 # Load-time aliases (cheap guards; no per-invocation function overhead).
 # btop is aliased to `top`, NOT `htop`: btop does not accept htop's flags.
 (( $+commands[nvim] )) && alias vim=nvim vi=nvim
-(( $+commands[btop] )) && alias top=btop
+if (( $+commands[btop] )); then alias top=btop; fi
 
 # Abbreviations (fish-style: expand in place; mirrors ~/.config/fish/config.fish)
 # Requires zsh-abbr plugin — run zsh/install.sh if missing.
@@ -95,13 +100,12 @@ zstyle ':completion:*' cache-path ~/.cache/zsh/
 # - Tab completes via fzf-tab (fallback complete-word). Previously Tab was
 #   bound to autosuggest-accept, which disabled completion entirely;
 #   accept autosuggestions with Right-arrow / End instead (plugin default).
-# - Ctrl-R: atuin init (below) rebinds it to atuin-search, overriding the
-#   plain history search bound here as the no-atuin fallback.
-# - Up/Down arrows: atuin-up-search wins for Up (bound by atuin init);
-#   Down has no atuin widget in 18.8.0, so it uses history-substring-search.
-#   Both cursor modes are bound below: normal CSI (^[[A/^[[B) and
-#   application-mode SS3 (^[OA/^[OB — ESC O A, what terminals actually send
-#   in application cursor mode; note no '['). Re-asserted after atuin init.
+# - Ctrl-R: bound by atuin init (below, --disable-up-arrow keeps Ctrl-R
+#   on atuin without stealing Up). Without atuin, Ctrl-R keeps zsh's
+#   default history-incremental-search-backward.
+# - Up/Down arrows: history-substring-search (atuin is told not to bind
+#   Up). Bound below in normal CSI (^[[A/^[[B), application-mode SS3
+#   (^[OA/^[OB — ESC O A, no '['), and via terminfo kcuu1/kcud1.
 # - Ctrl-P/Ctrl-N: history-substring-search (fish-like substring match).
 if (( ${+widgets[fzf-tab-complete]} )); then
     bindkey '^I' fzf-tab-complete
