@@ -9,91 +9,13 @@ add_newline = true
 palette = "nebula"
 
 
-# Right side (right-aligned): everything before [directory]
+# Right side (right-aligned)
 right_format = """
-$username$hostname$localip$cmd_duration$status$jobs"""
+$username$hostname$localip$cmd_duration$status$jobs$time"""
 
-# Left side (left-aligned): [directory] and everything after
+# Left side (left-aligned)
 format = """
-$directory$time\
-$shlvl\
-$singularity\
-$kubernetes\
-$vcsh\
-$fossil_branch\
-$fossil_metrics\
-$git_branch\
-$git_commit\
-$git_state\
-$git_metrics\
-$git_status\
-$hg_branch\
-$pijul_channel\
-$docker_context\
-$package\
-$c\
-$cmake\
-$cobol\
-$daml\
-$dart\
-$deno\
-$dotnet\
-$elixir\
-$elm\
-$erlang\
-$fennel\
-$gleam\
-$golang\
-$guix_shell\
-$haskell\
-$haxe\
-$helm\
-$java\
-$julia\
-$kotlin\
-$gradle\
-$lua\
-$nim\
-$nodejs\
-$ocaml\
-$opa\
-$perl\
-$php\
-$pulumi\
-$purescript\
-$python\
-$quarto\
-$raku\
-$rlang\
-$red\
-$ruby\
-$rust\
-$scala\
-$solidity\
-$swift\
-$terraform\
-$typst\
-$vlang\
-$vagrant\
-$zig\
-$buf\
-$nix_shell\
-$conda\
-$meson\
-$spack\
-$aws\
-$gcloud\
-$openstack\
-$azure\
-$nats\
-$direnv\
-$env_var\
-$crystal\
-$custom\
-$sudo\
-$line_break\
-$shell$os$container\
-$character"""
+$directory$git_branch$git_commit$git_state$git_metrics$git_status$docker_context$nodejs$php$python$rust$nix_shell$direnv$sudo$line_break$shell$character"""
 
 
 [palettes.nebula]
@@ -139,7 +61,7 @@ format = " [$path]($style)[$read_only]($read_only_style) "
 [cmd_duration]
 format = "took [$duration]($style) "
 style = "amber bold"
-min_time = 0
+min_time = 2000
 show_milliseconds = true
 disabled = false
 
@@ -148,30 +70,12 @@ ssh_only = true
 format = '@[$localipv4](bold red) '
 disabled = false
 
-[memory_usage]
-disabled = true
-threshold = 80
-format = "via $symbol[${ram}( | ${swap})]($style) "
-style = "ink bold dimmed"
-
-[os]
-disabled = true
-
 [shell]
 format = "[$indicator]($style) "
 style = "amber bold"
 disabled = false
-bash_indicator = "bash"
 fish_indicator = "fish"
 zsh_indicator = "zsh"
-powershell_indicator = "pwsh"
-ion_indicator = "ion"
-elvish_indicator = "elvish"
-tcsh_indicator = "tcsh"
-xonsh_indicator = "xonsh"
-cmd_indicator = "cmd"
-nu_indicator = "nu"
-unknown_indicator = "unknownsh"
 
 [status]
 disabled = false
@@ -212,7 +116,9 @@ format = "[$symbol$number]($style) "
 style = "bold red"
 symbol = "🧙 "
 format = "[$symbol]($style)"
-disabled = false
+# Disabled: starship timings showed ~17ms per prompt render (sudo -n true
+# probe on every prompt); re-enable if you want the indicator back.
+disabled = true
 
 [time]
 disabled = false
