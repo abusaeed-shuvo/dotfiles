@@ -13,6 +13,23 @@ Feel free to:
 
 No guarantees, no strict structure — just styles I enjoy using.
 
+## Optional: delta for `git diff`
+
+The zsh config no longer ships a `gitdiff()` wrapper. To get delta's pager
+and diff-filter globally, add to `~/.gitconfig` (not managed by this repo):
+
+```ini
+[core]
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+```
+
+## Local overrides
+
+`~/.zshrc.local` (gitignored) is sourced at the end of `zsh/.zshrc` for
+machine-specific tweaks that should not be committed.
+
 ## License
 
 Public use is welcome.  

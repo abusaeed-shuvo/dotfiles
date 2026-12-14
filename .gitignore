@@ -7,3 +7,8 @@ fish/conf.d/firecrawl.fish
 # Backups
 *.bak
 
+# Local zsh overrides and compiled completion dumps
+.zshrc.local
+*.zwc
+.zcompdump*
+

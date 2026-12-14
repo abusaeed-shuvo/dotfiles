@@ -60,39 +60,10 @@ ls() {
     fi
 }
 
-# Modern htop using btop (htop has no batch mode; safe mapping)
-htop() {
-    if command -v btop >/dev/null 2>&1; then
-        command btop "$@"
-    else
-        command htop "$@"
-    fi
-}
-
-# Modern editor nvim
-vim() {
-    if command -v nvim >/dev/null 2>&1; then
-        command nvim "$@"
-    else
-        command vim "$@"
-    fi
-}
-vi() {
-    if command -v nvim >/dev/null 2>&1; then
-        command nvim "$@"
-    else
-        command vi "$@"
-    fi
-}
-
-# Modern git diff via delta
-gitdiff() {
-    if command -v delta >/dev/null 2>&1; then
-        git diff --color=always "$@" | delta
-    else
-        git diff "$@"
-    fi
-}
+# Load-time aliases (cheap guards; no per-invocation function overhead).
+# btop is aliased to `top`, NOT `htop`: btop does not accept htop's flags.
+(( $+commands[nvim] )) && alias vim=nvim vi=nvim
+(( $+commands[btop] )) && alias top=btop
 
 # Abbreviations (fish-style: expand in place; mirrors ~/.config/fish/config.fish)
 # Requires zsh-abbr plugin — run zsh/install.sh if missing.
@@ -107,6 +78,11 @@ gitdiff() {
 # the former duplicate ~/.zsh/zsh-completions/src prepend here ran after compinit and had no effect.
 
 # completion styling
+zstyle ':completion:*' menu no
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:complete:*:options' sort false
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
+zstyle ':fzf-tab:*' switch-group '<' '>'
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' group-name ''
@@ -133,12 +109,13 @@ else
     bindkey '^I' complete-word
 fi
 if (( ${+widgets[history-substring-search-up]} )); then
+    # Terminfo cursor keys (adapt to terminal cursor mode) + plain CSI forms.
+    [[ -n "${terminfo[kcuu1]}" ]] && bindkey "${terminfo[kcuu1]}" history-substring-search-up
+    [[ -n "${terminfo[kcud1]}" ]] && bindkey "${terminfo[kcud1]}" history-substring-search-down
     bindkey '^[[A' history-substring-search-up
     bindkey '^[[B' history-substring-search-down
     bindkey '^[OA' history-substring-search-up
     bindkey '^[OB' history-substring-search-down
-    bindkey '^[[OA' history-substring-search-up
-    bindkey '^[[OB' history-substring-search-down
     bindkey '^P' history-substring-search-up
     bindkey '^N' history-substring-search-down
 fi
@@ -147,49 +124,40 @@ fi
 
 
 
-# Starship prompt (guarded one-liner, same pattern as fish config)
-if command -v starship >/dev/null 2>&1; then
-    eval "$(starship init zsh)"
-fi
+# --- Cached tool init -------------------------------------------------------
+# `eval "$(tool init zsh)"` forks the tool on every startup. _cached_eval
+# runs the tool once, stores its output in ~/.cache/zsh/<name>.zsh, and
+# sources the cache afterwards; it regenerates when the binary is newer
+# than the cache (or the cache is missing/unreadable).
+_cached_eval() {
+    local name="$1" bin="$2"; shift 2
+    (( $+commands[$bin] )) || return 0
+    local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+    local cache_file="$cache_dir/$name.zsh"
+    mkdir -p -- "$cache_dir" 2>/dev/null
+    if [[ ! -r "$cache_file" || "$cache_file" -ot "$(command -v -- "$bin")" ]]; then
+        command "$bin" "$@" >| "$cache_file" 2>/dev/null || return 0
+    fi
+    [[ -r "$cache_file" ]] && source "$cache_file"
+}
+zstyle ':omz:update' mode disabled
+
 VIRTUAL_ENV_DISABLE_PROMPT=1
-# fnm
 FNM_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/fnm"
 if [ -d "$FNM_PATH" ]; then
   export PATH="$FNM_PATH:$PATH"
-  shell_name="zsh"
-  eval "$(fnm env --shell $shell_name)"
 fi
 
-# Zoxide + Direnv + Atuin (guarded; mirrors fish config — install via zsh/install.sh)
-command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh --cmd cd)"
-command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
-command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh)"
+_cached_eval starship starship init zsh
+_cached_eval fnm fnm env --shell zsh --use-on-cd
+_cached_eval zoxide zoxide init zsh --cmd cd
+_cached_eval direnv direnv hook zsh
+# --disable-up-arrow: Up stays on history-substring-search; Ctrl-R stays atuin.
+_cached_eval atuin atuin init zsh --disable-up-arrow
 
-# Arrow symmetry after atuin init (audit §5): Up = atuin-up-search (bound
-# by atuin init in emacs/viins/vicmd, incl. application-mode ^[OA) — the
-# early block above bound ^[OA in main/emacs too, so re-assert Atuin's Up
-# here where its widget exists (viins/vicmd variants are Atuin's own).
-# Atuin 18.8.0 has no down-search widget, so bind Down to
-# history-substring-search-down in every keymap, both cursor modes
-# (CSI ^[[B and SS3 ^[OB) — only if the widget exists.
-# Ctrl-R stays atuin-search (bound by atuin init above).
-if (( ${+widgets[atuin-up-search]} )); then
-    bindkey -M emacs '^[[A' atuin-up-search
-    bindkey -M emacs '^[OA' atuin-up-search
-fi
-if (( ${+widgets[history-substring-search-down]} )); then
-    bindkey -M emacs '^[[B' history-substring-search-down
-    bindkey -M emacs '^[OB' history-substring-search-down
-    bindkey -M vicmd '^[[B' history-substring-search-down
-    bindkey -M vicmd '^[OB' history-substring-search-down
-    if (( ${+widgets[history-substring-search-down-viins]} )); then
-        bindkey -M viins '^[[B' history-substring-search-down-viins
-        bindkey -M viins '^[OB' history-substring-search-down-viins
-    else
-        bindkey -M viins '^[[B' history-substring-search-down
-        bindkey -M viins '^[OB' history-substring-search-down
-    fi
-fi
 
 # Dedupe PATH (keep first occurrence; .zshenv/.zshrc prepends can repeat across login/nesting)
 typeset -U path
+
+# Local overrides (machine-specific; not committed).
+if [[ -r ~/.zshrc.local ]]; then source ~/.zshrc.local; fi
