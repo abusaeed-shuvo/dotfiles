@@ -1,3 +1,7 @@
+# Debian/Ubuntu /etc/zsh/zshrc runs compinit globally; OMZ runs it too.
+# Set this in .zshenv (sourced before /etc/zsh/zshrc) to skip the global one.
+skip_global_compinit=1
+
 typeset -U path
 
 # ~/.local/bin is normally added by the system profile, but ensure it here

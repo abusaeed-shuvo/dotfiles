@@ -7,20 +7,17 @@ export ZSH="$HOME/.oh-my-zsh"
 
 ZSH_THEME=""
 
-# Plugin order: fzf-tab must load before widget-wrapping plugins
-# (zsh-autosuggestions); zsh-abbr/history-substring-search before both;
-# zsh-syntax-highlighting must be last (its own requirement).
-plugins=(
-    git
-    fzf
-    command-not-found
-    zsh-completions
-    zsh-abbr
-    history-substring-search
-    fzf-tab
-    zsh-autosuggestions
-    zsh-syntax-highlighting
-)
+# Plugin order (verified against upstream docs):
+# - zsh-syntax-highlighting must load BEFORE history-substring-search:
+#   the history-substring-search README requires it to be sourced after
+#   syntax-highlighting, otherwise its Up/Down widgets get wrong-priority
+#   highlighting/overwriting.
+# - fzf-tab loads before widget-wrapping plugins that rebind completion
+#   (zsh-autosuggestions) so fzf-tab's completion widget wins on Tab.
+# - zsh-abbr loads early so abbreviations are registered before keybindings.
+plugins=(git fzf command-not-found zsh-completions zsh-abbr
+         fzf-tab zsh-autosuggestions zsh-syntax-highlighting
+         history-substring-search)
 
 # Verified: the old `zstyle ':autosuggest:*' completer ...` is not read by
 # zsh-autosuggestions (no such zstyle in its source). Strategy is set via:
@@ -101,8 +98,10 @@ zstyle ':completion:*' cache-path ~/.cache/zsh/
 #   bound to autosuggest-accept, which disabled completion entirely;
 #   accept autosuggestions with Right-arrow / End instead (plugin default).
 # - Ctrl-R: bound by atuin init (below, --disable-up-arrow keeps Ctrl-R
-#   on atuin without stealing Up). Without atuin, Ctrl-R keeps zsh's
-#   default history-incremental-search-backward.
+#   on atuin without stealing Up). Without atuin, Ctrl-R falls back to
+#   the fzf OMZ plugin's fzf widget (fzf-history-widget), NOT zsh's
+#   default history-incremental-search-backward, because the fzf plugin
+#   is loaded above.
 # - Up/Down arrows: history-substring-search (atuin is told not to bind
 #   Up). Bound below in normal CSI (^[[A/^[[B), application-mode SS3
 #   (^[OA/^[OB — ESC O A, no '['), and via terminfo kcuu1/kcud1.
@@ -130,30 +129,37 @@ fi
 
 # --- Cached tool init -------------------------------------------------------
 # `eval "$(tool init zsh)"` forks the tool on every startup. _cached_eval
-# runs the tool once, stores its output in ~/.cache/zsh/<name>.zsh, and
-# sources the cache afterwards; it regenerates when the binary is newer
-# than the cache (or the cache is missing/unreadable).
+# runs the tool once, stores its output in ~/.cache/zsh/, and sources the
+# cache afterwards; it regenerates when the binary (or this file) is newer
+# than the cache, or the cache is missing/empty. Failed runs leave no cache.
+# Only for tools whose init output is static (starship, zoxide, direnv,
+# atuin — atuin generates its session id when the script is sourced).
+# fnm is deliberately NOT cached: `fnm env` creates a new per-shell
+# FNM_MULTISHELL_PATH directory on every call, so a cached copy makes all
+# terminals share one path and `fnm use` in one changes node in all.
 _cached_eval() {
     local name="$1" bin="$2"; shift 2
     (( $+commands[$bin] )) || return 0
-    local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
-    local cache_file="$cache_dir/$name.zsh"
-    mkdir -p -- "$cache_dir" 2>/dev/null
-    if [[ ! -r "$cache_file" || "$cache_file" -ot "$(command -v -- "$bin")" ]]; then
-        command "$bin" "$@" >| "$cache_file" 2>/dev/null || return 0
+    local dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+    local key="${${(j:_:)@}//[^[:alnum:]]/_}"
+    local file="$dir/$name-$key.zsh" binpath="$commands[$bin]"
+    if [[ ! -s $file || $file -ot $binpath || $file -ot ${${(%):-%x}:A} ]]; then
+        mkdir -p -- "$dir"
+        if ! command "$bin" "$@" >| "$file.tmp" 2>/dev/null; then
+            rm -f -- "$file.tmp"; return 0
+        fi
+        mv -f -- "$file.tmp" "$file"
     fi
-    [[ -r "$cache_file" ]] && source "$cache_file"
+    source "$file"
 }
 zstyle ':omz:update' mode disabled
 
 VIRTUAL_ENV_DISABLE_PROMPT=1
 FNM_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/fnm"
-if [ -d "$FNM_PATH" ]; then
-  export PATH="$FNM_PATH:$PATH"
-fi
+[[ -d $FNM_PATH ]] && export PATH="$FNM_PATH:$PATH"
+(( $+commands[fnm] )) && eval "$(fnm env --shell zsh --use-on-cd)"
 
 _cached_eval starship starship init zsh
-_cached_eval fnm fnm env --shell zsh --use-on-cd
 _cached_eval zoxide zoxide init zsh --cmd cd
 _cached_eval direnv direnv hook zsh
 # --disable-up-arrow: Up stays on history-substring-search; Ctrl-R stays atuin.
