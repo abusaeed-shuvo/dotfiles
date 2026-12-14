@@ -53,8 +53,13 @@ setopt extended_history hist_expire_dups_first hist_ignore_dups hist_ignore_spac
 
 # Set-up icons for files/directories in terminal using eza
 # NOTE: zsh forbids defining a function that shadows an existing alias.
-# oh-my-zsh aliases `ls` and `grep`, so unalias them first.
-unalias ls grep 2>/dev/null
+# oh-my-zsh aliases `ls`, so unalias it first.
+# NOTE: incompatible wrappers for cat/grep/du/find/ps/top/df/curl/ping/
+# traceroute/sed/xxd were removed in the 2026-12-14 cleanup (audit §4):
+# their replacements reject common flags (curl -o, grep -E, du -sh,
+# df -h, top -b, cat -v). Use the modern tools under their real names
+# (batcat, rg, dust, fdfind, procs, duf, xh, gping, mtr, sd, hexyl).
+unalias ls 2>/dev/null
 ls() {
     if command -v eza >/dev/null 2>&1; then
         command eza --color=auto --git --icons --group-directories-first "$@"
@@ -63,122 +68,12 @@ ls() {
     fi
 }
 
-# Modern cat using bat
-cat() {
-    if command -v batcat >/dev/null 2>&1; then
-        command batcat "$@"
-    elif command -v bat >/dev/null 2>&1; then
-        command bat "$@"
-    else
-        command cat "$@"
-    fi
-}
-
-# Modern grep using ripgrep
-grep() {
-    if command -v rg >/dev/null 2>&1; then
-        command rg --color=auto "$@"
-    else
-        command grep --color=auto "$@"
-    fi
-}
-
-# Modern du using dust
-du() {
-    if command -v dust >/dev/null 2>&1; then
-        command dust "$@"
-    else
-        command du "$@"
-    fi
-}
-
-# Modern find using fd / fdfind
-find() {
-    if command -v fdfind >/dev/null 2>&1; then
-        command fdfind "$@"
-    elif command -v fd >/dev/null 2>&1; then
-        command fd "$@"
-    else
-        command find "$@"
-    fi
-}
-
-# Modern ps using procs
-ps() {
-    if command -v procs >/dev/null 2>&1; then
-        command procs "$@"
-    else
-        command ps "$@"
-    fi
-}
-
-# Modern top / htop using btop
-top() {
-    if command -v btop >/dev/null 2>&1; then
-        command btop "$@"
-    else
-        command top "$@"
-    fi
-}
+# Modern htop using btop (htop has no batch mode; safe mapping)
 htop() {
     if command -v btop >/dev/null 2>&1; then
         command btop "$@"
     else
         command htop "$@"
-    fi
-}
-
-# Modern df using duf
-df() {
-    if command -v duf >/dev/null 2>&1; then
-        command duf "$@"
-    else
-        command df "$@"
-    fi
-}
-
-# Modern curl using xh
-curl() {
-    if command -v xh >/dev/null 2>&1; then
-        command xh "$@"
-    else
-        command curl "$@"
-    fi
-}
-
-# Modern ping using gping
-ping() {
-    if command -v gping >/dev/null 2>&1; then
-        command gping "$@"
-    else
-        command ping "$@"
-    fi
-}
-
-# Modern traceroute using mtr
-traceroute() {
-    if command -v mtr >/dev/null 2>&1; then
-        command mtr "$@"
-    else
-        command traceroute "$@"
-    fi
-}
-
-# Modern sed find/replace using sd
-sed() {
-    if command -v sd >/dev/null 2>&1; then
-        command sd "$@"
-    else
-        command sed "$@"
-    fi
-}
-
-# Modern hex dump using hexyl
-xxd() {
-    if command -v hexyl >/dev/null 2>&1; then
-        command hexyl "$@"
-    else
-        command xxd "$@"
     fi
 }
 
@@ -214,36 +109,14 @@ gitdiff() {
 # Abbreviations (fish-style: expand in place; mirrors ~/.config/fish/config.fish)
 # Requires zsh-abbr plugin — run zsh/install.sh if missing.
 # --force: overwrite persisted user-abbreviations; ABBR_QUIETER keeps startup silent.
-ABBR_QUIETER=1
-if (( ${+functions[abbr]} )); then
-    abbr --force lg='lazygit'
-    abbr --force gd='gitdiff'
-    abbr --force ga='git add .'
-    abbr --force gc='git commit -am'
-    abbr --force gl='git log'
-    abbr --force gs='git status'
-    abbr --force gst='git stash'
-    abbr --force gsp='git stash pop'
-    abbr --force gp='git push'
-    abbr --force gpl='git pull'
-    abbr --force gsw='git switch'
-    abbr --force gsm='git switch main'
-    abbr --force gb='git branch'
-    abbr --force gbd='git branch -d'
-    abbr --force gco='git checkout'
-    abbr --force gsh='git show'
-    abbr --force glo='git log --oneline --graph --all'
-    abbr --force l='ls'
-    abbr --force la='ls -a'
-    abbr --force lla='ls -la'
-    abbr --force lt='ls --tree'
-    abbr --force ..='cd ..'
-    abbr --force ...='cd ../..'
-    abbr --force c='clear'
-fi
+# NOTE (startup opt): do NOT re-add per-abbreviation `abbr --force` calls here.
+# Each call takes the zsh-job-queue lock + rewrites the persisted file (~20ms each,
+# ~490ms for 24). The plugin auto-loads ~/.config/zsh-abbr/user-abbreviations
+# at init, which already contains all 24 abbreviations below. Edit that file
+# (or run `abbr add ...` interactively) to change them.
 
-# completions
-fpath=(~/.zsh/zsh-completions/src $fpath)
+# completions: provided by OMZ zsh-completions plugin (already in fpath before compinit);
+# the former duplicate ~/.zsh/zsh-completions/src prepend here ran after compinit and had no effect.
 
 # completion styling
 zstyle ':autosuggest:*' completer _complete _history
@@ -256,18 +129,34 @@ zstyle ':completion:*' cache-path ~/.cache/zsh/
 
 
 
-# History search like fish
+# Keybindings (2026-12-14 cleanup, audit §5):
+# - Tab completes via fzf-tab (fallback complete-word). Previously Tab was
+#   bound to autosuggest-accept, which disabled completion entirely;
+#   accept autosuggestions with Right-arrow / End instead (plugin default).
+# - Ctrl-R: atuin init (below) rebinds it to atuin-search, overriding the
+#   plain history search bound here as the no-atuin fallback.
+# - Up/Down arrows: atuin-up-search wins for Up (bound by atuin init);
+#   Down has no atuin widget in 18.8.0, so it uses history-substring-search.
+#   Both cursor modes are bound below: normal CSI (^[[A/^[[B) and
+#   application-mode SS3 (^[OA/^[OB — ESC O A, what terminals actually send
+#   in application cursor mode; note no '['). Re-asserted after atuin init.
+# - Ctrl-P/Ctrl-N: history-substring-search (fish-like substring match).
+if (( ${+widgets[fzf-tab-complete]} )); then
+    bindkey '^I' fzf-tab-complete
+else
+    bindkey '^I' complete-word
+fi
 bindkey '^R' history-incremental-search-backward
-bindkey '^I' autosuggest-accept
-# Substring history search on arrows (fish-like), if plugin loaded
 if (( ${+widgets[history-substring-search-up]} )); then
     bindkey '^[[A' history-substring-search-up
     bindkey '^[[B' history-substring-search-down
+    bindkey '^[OA' history-substring-search-up
+    bindkey '^[OB' history-substring-search-down
+    bindkey '^[[OA' history-substring-search-up
+    bindkey '^[[OB' history-substring-search-down
     bindkey '^P' history-substring-search-up
     bindkey '^N' history-substring-search-down
 fi
-# Ctrl-R becomes atuin/fzf fuzzy search when those tools are installed
-# (atuin init below / oh-my-zsh fzf plugin rebind it automatically).
 
 export PATH="$HOME/.config/composer/vendor/bin:$HOME/opt/cross/bin:$PATH"
 
@@ -290,3 +179,32 @@ fi
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh --cmd cd)"
 command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh)"
+
+# Arrow symmetry after atuin init (audit §5): Up = atuin-up-search (bound
+# by atuin init in emacs/viins/vicmd, incl. application-mode ^[OA) — the
+# early block above bound ^[OA in main/emacs too, so re-assert Atuin's Up
+# here where its widget exists (viins/vicmd variants are Atuin's own).
+# Atuin 18.8.0 has no down-search widget, so bind Down to
+# history-substring-search-down in every keymap, both cursor modes
+# (CSI ^[[B and SS3 ^[OB) — only if the widget exists.
+# Ctrl-R stays atuin-search (bound by atuin init above).
+if (( ${+widgets[atuin-up-search]} )); then
+    bindkey -M emacs '^[[A' atuin-up-search
+    bindkey -M emacs '^[OA' atuin-up-search
+fi
+if (( ${+widgets[history-substring-search-down]} )); then
+    bindkey -M emacs '^[[B' history-substring-search-down
+    bindkey -M emacs '^[OB' history-substring-search-down
+    bindkey -M vicmd '^[[B' history-substring-search-down
+    bindkey -M vicmd '^[OB' history-substring-search-down
+    if (( ${+widgets[history-substring-search-down-viins]} )); then
+        bindkey -M viins '^[[B' history-substring-search-down-viins
+        bindkey -M viins '^[OB' history-substring-search-down-viins
+    else
+        bindkey -M viins '^[[B' history-substring-search-down
+        bindkey -M viins '^[OB' history-substring-search-down
+    fi
+fi
+
+# Dedupe PATH (keep first occurrence; .zshenv/.zshrc prepends can repeat across login/nesting)
+typeset -U path
