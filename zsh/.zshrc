@@ -5,51 +5,43 @@
 
 export ZSH="$HOME/.oh-my-zsh"
 
-ZSH_THEME="agnosterzak"
+ZSH_THEME=""
 
+# Plugin order: fzf-tab must load before widget-wrapping plugins
+# (zsh-autosuggestions); zsh-abbr/history-substring-search before both;
+# zsh-syntax-highlighting must be last (its own requirement).
 plugins=(
     git
     fzf
     command-not-found
     zsh-completions
+    zsh-abbr
+    history-substring-search
+    fzf-tab
     zsh-autosuggestions
     zsh-syntax-highlighting
-    fzf-tab
-    history-substring-search
-    zsh-abbr
 )
 
+# Verified: the old `zstyle ':autosuggest:*' completer ...` is not read by
+# zsh-autosuggestions (no such zstyle in its source). Strategy is set via:
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
-# Fortune Greeting
-cowfortune() {
-    if command -v fortune >/dev/null && command -v cowsay >/dev/null; then
-        cows=($(cowsay -l | tail -n +2))
-        [ ${#cows[@]} -eq 0 ] && cows=(default)
-        selected_cow=${cows[$RANDOM % ${#cows[@]}]}
-        fortune | cowsay -f "$selected_cow" | lolcat
-    fi
-}
-
-
+if (( $+commands[nvim] )); then
+    export EDITOR=nvim VISUAL=nvim
+else
+    export EDITOR=vim VISUAL=vim
+fi
 
 source $ZSH/oh-my-zsh.sh
 
 # History (fish-like: shared across terminals, deduped, big)
 export HISTFILE="$HOME/.zsh_history"
-HISTSIZE=50000
+HISTSIZE=60000
 SAVEHIST=50000
 setopt extended_history hist_expire_dups_first hist_ignore_dups hist_ignore_space hist_find_no_dups hist_save_no_dups share_history
 
 
 
-
-# Display Pokemon-colorscripts
-# Project page: https://gitlab.com/phoneybadger/pokemon-colorscripts#on-other-distros-and-macos
-# pokemon-colorscripts --no-title -s -r #without fastfetch
-# pokemon-colorscripts --no-title -s -r | fastfetch -c $HOME/.config/fastfetch/config-pokemon.jsonc --logo-type file-raw --logo-height 10 --logo-width 5 --logo -
-
-# fastfetch. Will be disabled if above colorscript was chosen to install
-# fastfetch -c $HOME/.config/fastfetch/config-compact.jsonc
 
 # Set-up icons for files/directories in terminal using eza
 # NOTE: zsh forbids defining a function that shadows an existing alias.
@@ -102,10 +94,6 @@ gitdiff() {
     fi
 }
 
-# Navigation
-
-
-
 # Abbreviations (fish-style: expand in place; mirrors ~/.config/fish/config.fish)
 # Requires zsh-abbr plugin — run zsh/install.sh if missing.
 # --force: overwrite persisted user-abbreviations; ABBR_QUIETER keeps startup silent.
@@ -119,8 +107,6 @@ gitdiff() {
 # the former duplicate ~/.zsh/zsh-completions/src prepend here ran after compinit and had no effect.
 
 # completion styling
-zstyle ':autosuggest:*' completer _complete _history
-zstyle ':completion:*' menu select=long-list
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 zstyle ':completion:*' group-name ''
@@ -146,7 +132,6 @@ if (( ${+widgets[fzf-tab-complete]} )); then
 else
     bindkey '^I' complete-word
 fi
-bindkey '^R' history-incremental-search-backward
 if (( ${+widgets[history-substring-search-up]} )); then
     bindkey '^[[A' history-substring-search-up
     bindkey '^[[B' history-substring-search-down
@@ -158,7 +143,7 @@ if (( ${+widgets[history-substring-search-up]} )); then
     bindkey '^N' history-substring-search-down
 fi
 
-export PATH="$HOME/.config/composer/vendor/bin:$HOME/opt/cross/bin:$PATH"
+# PATH additions (composer, ~/opt/cross/bin, ~/.local/bin) live in .zshenv.
 
 
 
@@ -168,7 +153,7 @@ if command -v starship >/dev/null 2>&1; then
 fi
 VIRTUAL_ENV_DISABLE_PROMPT=1
 # fnm
-FNM_PATH="/home/abusaeed/.local/share/fnm"
+FNM_PATH="${XDG_DATA_HOME:-$HOME/.local/share}/fnm"
 if [ -d "$FNM_PATH" ]; then
   export PATH="$FNM_PATH:$PATH"
   shell_name="zsh"
