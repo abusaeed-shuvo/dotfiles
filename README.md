@@ -18,17 +18,29 @@ I keep these files here so I can easily sync my setup between devices.
    zsh/install.sh --check    # dry run: only report what is missing
    ```
 
-   The installer supports **apt** (Debian/Ubuntu/Mint), **dnf**
-   (Fedora/RHEL), and **pacman** (Arch). It never overwrites an existing
-   regular file in `$HOME` — if a live config is a separate copy rather
-   than a symlink, it is left untouched and reported as `[keep]`; replace
-   it manually (or delete it and re-run) to switch to symlinks.
+   The installer supports **apt** (Debian/Ubuntu/Mint, primary/tested),
+   **dnf** (Fedora/RHEL), and **pacman** (Arch; dnf/pacman branches are
+   kept but untested). It never overwrites an existing regular file in
+   `$HOME` — if a live config is a separate copy rather than a symlink,
+   it is left untouched and reported as `[keep]`; replace it manually
+   (or delete it and re-run) to switch to symlinks. Prerequisites
+   (`zsh`, `git`, `curl`) are installed/checked first. On IPv4-only
+   networks, pass extra apt options via `APT_OPTS`, e.g.
+   `APT_OPTS='-o Acquire::ForceIPv4=true' zsh/install.sh` (not hardcoded).
+   A failing `apt-get update` (e.g. an unrelated third-party repo) warns
+   but does not skip installs. Tool order: distro package → prebuilt
+   GitHub release binary → `cargo install` only as an explicit last
+   resort for Rust tools (atuin, zoxide) with `CARGO_BUILD_JOBS=2` and a
+   RAM warning — never compile by default. On Debian/Ubuntu, if `batcat`
+   exists without `bat` (and `fdfind` without `fd`), the installer links
+   `~/.local/bin/bat -> batcat` and `~/.local/bin/fd -> fdfind`.
 
 2. Dependencies installed/checked by `install.sh`:
 
    | Tool | Purpose |
    |---|---|
-   | zsh + oh-my-zsh | shell + plugin framework |
+   | zsh, git, curl | prerequisites (installer, clones, downloads) |
+   | oh-my-zsh | plugin framework |
    | starship | prompt |
    | fzf | Ctrl-R/Ctrl-T widgets (Go; distro pkg or GitHub release) |
    | eza | `ls` replacement, fzf-tab `cd` preview |
@@ -41,7 +53,7 @@ I keep these files here so I can easily sync my setup between devices.
    | atuin | fuzzy history search on Ctrl-R |
    | lazygit | `lg` abbreviation target (Go) |
 
-   Custom oh-my-zsh plugins cloned into `$ZSH/plugins`: `zsh-abbr`
+   Custom oh-my-zsh plugins cloned into `$ZSH/custom/plugins`: `zsh-abbr`
    (fish-style abbreviations; `user-abbreviations` is linked from
    `zsh/zsh-abbr/`), `fzf-tab`, `zsh-autosuggestions`,
    `zsh-syntax-highlighting`, `zsh-completions`.
