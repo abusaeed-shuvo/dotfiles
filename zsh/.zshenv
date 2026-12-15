@@ -4,10 +4,13 @@ skip_global_compinit=1
 
 typeset -U path
 
-# ~/.local/bin is normally added by the system profile, but ensure it here
-# so non-login setups still get user-local binaries. typeset -U dedupes.
-export PATH="$HOME/.local/bin:$HOME/.config/composer/vendor/bin:$HOME/opt/cross/bin:$PATH"
+# Central shared environment: PATH, EDITOR/VISUAL, PNPM_HOME, BUN_INSTALL,
+# Android SDK, Cargo/Deno/Nix env files, and ~/.config/shell/env.local.sh.
+# POSIX; safe for every zsh invocation (login, interactive, scripts).
+# fnm stays in .zshrc: it needs a fresh per-shell FNM_MULTISHELL_PATH.
+[ -f "$HOME/.config/shell/env.sh" ] && . "$HOME/.config/shell/env.sh"
 
-[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
-
-if [ -e "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then . "$HOME/.nix-profile/etc/profile.d/nix.sh"; fi # added by Nix installer
+# ---------- Local overrides (machine-specific; not committed) ----------
+# Written by the repo-root ./install.sh when a tool dir is missing/custom:
+# e.g. export ANDROID_HOME=..., export NDK_HOME="$ANDROID_HOME/ndk/<version>".
+[ -f "$HOME/.zshenv.local" ] && source "$HOME/.zshenv.local"

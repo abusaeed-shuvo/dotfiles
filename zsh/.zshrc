@@ -23,11 +23,8 @@ plugins=(git fzf command-not-found zsh-completions zsh-abbr
 # zsh-autosuggestions (no such zstyle in its source). Strategy is set via:
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
-if (( $+commands[nvim] )); then
-    export EDITOR=nvim VISUAL=nvim
-else
-    export EDITOR=vim VISUAL=vim
-fi
+# EDITOR/VISUAL come from ~/.config/shell/env.sh (sourced by .zshenv):
+# nvim if available else vim, only when unset by the caller.
 
 # Skip OMZ compaudit (security check that warns on insecure completion dirs).
 # Tradeoff: faster compinit, but insecure fpath dirs are no longer flagged.

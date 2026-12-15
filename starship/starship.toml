@@ -1,22 +1,18 @@
 # ~/.config/starship.toml
-# Dotfiles repo layout + Nebula color palette
+# Nebula color palette + low-latency two-line layout
 
-# Give the directory scan more than the default 30ms (home dir has 238 entries)
-scan_timeout = 500
-
+scan_timeout = 30
+command_timeout = 200
 add_newline = true
-
 palette = "nebula"
 
+# Keep bottom input line clear; right-aligned items sit on the top pwd line via $fill
+right_format = ""
 
-# Right side (right-aligned)
-right_format = """
-$username$hostname$localip$cmd_duration$status$jobs$time"""
-
-# Left side (left-aligned)
+# Top line: pwd + exec time + status + git/runtimes [fill] user/host/jobs/time
+# Bottom line: shell + character
 format = """
-$directory$git_branch$git_commit$git_state$git_metrics$git_status$docker_context$nodejs$php$python$rust$nix_shell$direnv$sudo$line_break$shell$character"""
-
+$directory$cmd_duration$status$git_branch$git_commit$git_state$git_status$docker_context$nodejs$python$rust$fill$username$hostname$localip$jobs$time$line_break$shell$character"""
 
 [palettes.nebula]
 ink = "#e6e6f0"
@@ -29,23 +25,23 @@ amber = "#ffcc66"
 green = "#9ece6a"
 red = "#f7768e"
 
+[fill]
+symbol = " "
 
-# Change the default prompt characters
 [character]
-success_symbol = "[ >>>](bold green) "
-error_symbol = "[ >>>](bold red) "
+success_symbol = "[>>>](bold green) "
+error_symbol = "[>>>](bold red) "
 
-# Shows the username
 [username]
 style_user = "bold amber"
 style_root = "red bold"
 format = "[$user]($style) "
-disabled = false            # disable in powershell
+disabled = false
 show_always = false
 
 [hostname]
 ssh_only = true
-format = "@ [$hostname](bold amber) "
+format = "@[$hostname](bold amber) "
 disabled = false
 trim_at = "."
 
@@ -54,9 +50,9 @@ truncation_length = 3
 truncation_symbol = "…/"
 home_symbol = "~"
 read_only_style = "red"
-read_only = "󰌾 "
+read_only = " 󰌾"
 style = "dim"
-format = " [$path]($style)[$read_only]($read_only_style) "
+format = "[$path]($style)[$read_only]($read_only_style) "
 
 [cmd_duration]
 format = "took [$duration]($style) "
@@ -67,7 +63,7 @@ disabled = false
 
 [localip]
 ssh_only = true
-format = '@[$localipv4](bold red) '
+format = "@[$localipv4](bold red) "
 disabled = false
 
 [shell]
@@ -84,14 +80,11 @@ style = "red bold"
 symbol = "❌"
 sigint_symbol = "🧱"
 signal_symbol = "⚡"
-success_symbol = ""
-map_symbol = false
 not_found_symbol = "🔍"
-recognize_signal_code = true
 not_executable_symbol = "🚫"
-pipestatus_separator = "|"
+map_symbol = true
+recognize_signal_code = true
 pipestatus = false
-pipestatus_format = "\\[$pipestatus\\] => [$symbol$common_meaning$signal_name$maybe_int]($style)"
 
 [git_status]
 style = "red"
@@ -108,22 +101,16 @@ conflicted = "[⚠](red) "
 renamed = "[»](cyan) "
 
 [jobs]
-symbol = " "
+symbol = "✦"
 style = "cyan"
 format = "[$symbol$number]($style) "
 
 [sudo]
-style = "bold red"
-symbol = "🧙 "
-format = "[$symbol]($style)"
-# Disabled: starship timings showed ~17ms per prompt render (sudo -n true
-# probe on every prompt); re-enable if you want the indicator back.
 disabled = true
 
 [time]
 disabled = false
-format = "[$time]($style) "
+format = "[$time]($style)"
 use_12hr = true
 style = "amber bold"
 utc_time_offset = "local"
-time_range = "-"

@@ -53,9 +53,6 @@ if status is-interactive
     set -q XDG_CONFIG_HOME && set -l cConf $XDG_CONFIG_HOME/caelestia || set -l cConf $HOME/.config/caelestia
     source $cConf/user-config.fish 2>/dev/null
 
-    # Android SDK environment variables
-    set -Ux ANDROID_HOME $HOME/Android/Sdk
-    set -Ux ANDROID_SDK_ROOT $ANDROID_HOME
-    fish_add_path $ANDROID_HOME/platform-tools
-    fish_add_path $ANDROID_HOME/cmdline-tools/latest/bin
+    # Shared env (Android, PNPM_HOME, PATH, ...) lives in
+    # conf.d/environment.fish (mirror of ~/.config/shell/env.sh).
 end

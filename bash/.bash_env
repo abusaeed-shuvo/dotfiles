@@ -1,0 +1,10 @@
+# ~/.bash_env - sourced by non-interactive bash shells (via BASH_ENV)
+# and safe to source from any shell script. Sets up the shared env + fnm.
+if [ -z "${_SHELL_ENV_LOADED:-}" ] && [ -f "$HOME/.config/shell/env.sh" ]; then
+  . "$HOME/.config/shell/env.sh"
+fi
+FNM_PATH="$HOME/.local/share/fnm"
+if [ -d "$FNM_PATH" ] && [ -x "$FNM_PATH/fnm" ]; then
+  case ":$PATH:" in *":$FNM_PATH:"*) ;; *) export PATH="$FNM_PATH:$PATH" ;; esac
+  eval "$(fnm env --shell bash)"
+fi

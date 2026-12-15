@@ -1,1 +1,1 @@
-source "/home/abusaeed/.deno/env.fish"
+test -f "$HOME/.deno/env.fish" && source "$HOME/.deno/env.fish"

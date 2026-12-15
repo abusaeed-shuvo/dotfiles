@@ -7,14 +7,63 @@ I keep these files here so I can easily sync my setup between devices.
 - `zsh/` — zsh config (`.zshrc`, `.zshenv`, `.zprofile`), installer, and
   the tracked `zsh-abbr/user-abbreviations` file.
 - `starship/` — Starship prompt config (`starship.toml`).
-- `fish/` — fish config (kept in sync manually; not touched by zsh work).
+- `shell/` — central cross-shell environment: `env.sh` is the single
+  source of truth for shared vars/PATH (POSIX), sourced by zsh/bash/sh;
+  `fish/conf.d/environment.fish` mirrors it natively for fish.
+  Private values go in live-only `~/.config/shell/env.local.sh` /
+  `env.local.fish` (chmod 600, **never** in this repo) — loaded
+  automatically, never committed.
+- `bash/` — `.bashrc`, `.profile`, `.bash_env` (linked by `./install.sh`).
+- `fish/` — fish config (linked per-file by `./install.sh`; fish's own
+  state such as `fish_variables` stays out of the repo).
+- `./install.sh` — portable, interactive installer for the whole repo
+  (see below).
 
-## Setup (zsh + starship)
+## Setup (any user — start here)
 
-1. Clone this repo and run the installer (idempotent; safe to re-run):
+```sh
+git clone https://github.com/abusaeed-shuvo/dotfiles.git ~/dotfiles && cd ~/dotfiles
+./install.sh            # interactive: confirm user/home, back up + link, probe env dirs
+./install.sh --check    # dry run: report only, change nothing
+./install.sh --yes      # non-interactive: backup + link, skip tool installs
+./install.sh --tools    # non-interactive and also install missing zsh tools
+```
+
+`./install.sh` never hardcodes a username: it detects the target user/home
+(`$USER`/`$HOME`, or `$SUDO_USER` under `sudo`), lets you confirm or override
+them, then:
+
+- **Backs up first** — any existing config that isn't already a link to this
+  repo is moved to `~/.dotfiles-backup/<timestamp>/` (with a `manifest.txt`)
+  before being replaced by a symlink. Nothing is overwritten in place, and
+  re-running is idempotent.
+- **Links everything** — `~/.zshrc`, `~/.zshenv`, `~/.zprofile`,
+  `~/.config/zsh-abbr/user-abbreviations`, `~/.config/starship.toml`,
+  `~/.profile`, `~/.bashrc`, `~/.bash_env`, `~/.config/shell/env.sh`, and
+  each tracked file under `fish/` into `~/.config/fish/`.
+- **Probes optional tools/dirs** (Android SDK/NDK, Deno, Rust, Nix, Bun,
+  pnpm, fnm, Kilo, OpenCode, Lua language server, Composer, …). Tracked
+  configs guard every optional source/`PATH` entry with `[ -d … ]` /
+  `[ -f … ]`, so a missing app never breaks shell startup. If something is
+  missing, the installer tells you and asks whether to add its dir to your
+  env anyway (accept the default, type a custom path, or skip).
+- **Records machine-specific values safely** — answers go to generated,
+  gitignored local files (`~/.zshenv.local` for zsh,
+  `~/.config/fish/conf.d/99-dotfiles-local.fish` for fish), never into
+  tracked files. That includes the Android NDK version, which is picked as
+  the newest installed `ndk/*` rather than pinned.
+- **Offers tool installation** by delegating to `zsh/install.sh` (below) —
+  package installs and plugin clones are not duplicated in the root script.
+
+To restore a backup: delete the symlink, then copy the file back from
+`~/.dotfiles-backup/<timestamp>/` (see `manifest.txt` there for the map).
+
+## Setup (zsh + starship tools only)
+
+1. Clone this repo and run the zsh installer (idempotent; safe to re-run):
 
    ```sh
-   zsh/install.sh            # install tools/plugins and link configs
+   zsh/install.sh            # install tools/plugins and link zsh configs
    zsh/install.sh --check    # dry run: only report what is missing
    ```
 
